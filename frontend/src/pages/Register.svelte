@@ -1,24 +1,91 @@
 <script>
     import { navigate } from "../router";
+
     let email = "";
     let password = "";
     let name = "";
     let surname = "";
 
-    async function handleRegister() {
-        const res = await fetch("", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, surname, email, password }),
-        });
+    let errorMessage = "";
+    let isLoading = false;
 
-        const data = await res.json();
-        if (res.ok) {
-            localStorage.setItem("token", data.token);
-            navigate("/profile");
+    async function handleRegister() {
+        if (isLoading) return;
+        isLoading = true;
+
+        errorMessage = "";
+
+        if (
+            !name.trim() ||
+            !surname.trim() ||
+            !email.trim() ||
+            !password.trim()
+        ) {
+            errorMessage = "Please fill in all fields.";
+            autoClearError();
+            isLoading = false;
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, surname, email, password }),
+            });
+
+            let data = null;
+
+            try {
+                data = await res.json();
+            } catch {
+                data = {};
+            }
+
+            if (res.ok) {
+                localStorage.setItem("token", data.token);
+                navigate("/profile");
+            } else {
+                errorMessage =
+                    data.message || "Registration failed. Please try again.";
+                autoClearError();
+            }
+        } catch (err) {
+            errorMessage = "Service unavailable. Check your connection.";
+            autoClearError();
+        } finally {
+            isLoading = false;
         }
     }
+
+    function autoClearError() {
+        setTimeout(() => {
+            errorMessage = "";
+        }, 4000);
+    }
 </script>
+
+{#if errorMessage}
+    <div class="toast toast-top toast-center z-100">
+        <div class="alert alert-error shadow-lg flex items-center gap-3">
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="stroke-current shrink-0 h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                ><path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                /></svg
+            >
+            <span class="text-sm font-bold uppercase tracking-wide"
+                >{errorMessage}</span
+            >
+        </div>
+    </div>
+{/if}
 
 <div class="grid min-h-screen lg:grid-cols-2 bg-base-300">
     <div
@@ -54,6 +121,7 @@
                         >
                         <input
                             bind:value={name}
+                            disabled={isLoading}
                             type="text"
                             placeholder="John"
                             class="input input-ghost p-0 text-xl focus:bg-transparent focus:outline-none focus:text-secondary h-auto transition-colors duration-200"
@@ -68,6 +136,7 @@
                         >
                         <input
                             bind:value={surname}
+                            disabled={isLoading}
                             type="text"
                             placeholder="Doe"
                             class="input input-ghost p-0 text-xl focus:bg-transparent focus:outline-none focus:text-secondary h-auto transition-colors duration-200"
@@ -82,6 +151,7 @@
                         >
                         <input
                             bind:value={email}
+                            disabled={isLoading}
                             type="email"
                             placeholder="john@example.com"
                             class="input input-ghost p-0 text-xl focus:bg-transparent focus:outline-none focus:text-secondary h-auto transition-colors duration-200"
@@ -96,6 +166,7 @@
                         >
                         <input
                             bind:value={password}
+                            disabled={isLoading}
                             type="password"
                             placeholder="••••••••••••"
                             class="input input-ghost p-0 text-xl focus:bg-transparent focus:outline-none focus:text-secondary h-auto transition-colors duration-200"
@@ -108,9 +179,15 @@
                 >
                     <button
                         on:click|preventDefault={handleRegister}
-                        class="btn btn-block btn-outline btn-primary text-lg uppercase tracking-widest"
+                        disabled={isLoading}
+                        class="btn btn-block btn-outline btn-primary text-lg uppercase tracking-widest min-h-16"
                     >
-                        Create Account
+                        {#if isLoading}
+                            <span class="loading loading-spinner text-primary"
+                            ></span>
+                        {:else}
+                            Create Account
+                        {/if}
                     </button>
 
                     <p

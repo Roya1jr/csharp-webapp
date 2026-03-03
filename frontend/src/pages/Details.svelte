@@ -7,7 +7,7 @@
     let loading = true;
     let updating = false;
 
-    let editForm = { name: "", surname: "", email: "" };
+    let editForm = { name: "", surname: "" };
 
     onMount(async () => {
         await fetchUserData();
@@ -46,25 +46,43 @@
     }
 
     async function handleUpdate() {
+        if (updating) return;
         updating = true;
+
         const token = localStorage.getItem("token");
 
+        if (!editForm.name.trim() || !editForm.surname.trim()) {
+            alert("Name fields cannot be empty.");
+            updating = false;
+            return;
+        }
+
         try {
-            const res = await fetch("", {
+            const res = await fetch("/api/user", {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify(editForm),
+                body: JSON.stringify({
+                    name: editForm.name.trim(),
+                    surname: editForm.surname.trim(),
+                }),
             });
 
+            let userdata = null;
+
+            try {
+                userdata = await res.json();
+            } catch {
+                userdata = {};
+            }
+
             if (!res.ok) {
-                alert("Update failed. Please try again.");
+                alert(userdata.message || "Update failed. Please try again.");
                 return;
             }
 
-            let userdata = await res.json();
             user = { ...userdata };
 
             const modal = document.getElementById("update_modal");
@@ -181,18 +199,6 @@
                     <input
                         bind:value={editForm.surname}
                         type="text"
-                        class="input input-ghost p-0 text-xl focus:outline-none focus:text-secondary h-auto"
-                    />
-                </div>
-                <div
-                    class="bg-base-100 p-6 grid gap-1 col-span-1 md:col-span-2 border-t border-base-300"
-                >
-                    <span class="text-xs font-black text-primary uppercase"
-                        >Email Address</span
-                    >
-                    <input
-                        bind:value={editForm.email}
-                        type="email"
                         class="input input-ghost p-0 text-xl focus:outline-none focus:text-secondary h-auto"
                     />
                 </div>
