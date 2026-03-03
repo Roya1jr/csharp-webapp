@@ -132,6 +132,6 @@ Authorization: Bearer <token>
 
 ## Notes
 
-- The frontend is compiled at **build time** and baked into the image — it is not rebuilt at runtime.
+- The frontend is compiled at **build time** and baked into the image.
 - JWT tokens expire after 2 hours.
 - Database credentials and JWT secret are set via environment variables in `start.sh`.
